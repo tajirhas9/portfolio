@@ -103,5 +103,15 @@ import GithubIcon from "./GithubIcon.astro";
             margin-right: 0;
             margin-bottom: 10px;
         }
+        /* never wider than the screen: wrap the two lists instead of scrolling sideways */
+        #navbar nav {
+            flex-wrap: wrap;
+        }
+    }
+
+    @media screen and (max-width: 30em) {
+        #navbar nav ul li {
+            padding: 10px 6px;
+        }
     }
 </style>
