@@ -13,6 +13,7 @@ import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers'
 import { unified } from "@astrojs/markdown-remark";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import remarkMathFlag from "./src/js/remark-math-flag.mjs";
 
 // https://astro.build/config
 export default defineConfig({
@@ -21,7 +22,7 @@ export default defineConfig({
     compressHTML: true,
     markdown: {
         processor: unified({
-            remarkPlugins: [remarkMath],
+            remarkPlugins: [remarkMath, remarkMathFlag],
             rehypePlugins: [rehypeKatex],
         }),
     },
