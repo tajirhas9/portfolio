@@ -5,6 +5,10 @@
     --background-color: light-dark(#f9f9f9, #121212);
     --border: light-dark(#ccc, #121212);
 }
+/* Theme toggle (ThemeIcon.astro) sets data-theme; light-dark() values follow color-scheme. */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
 @font-face {
   font-family: 'RobotoLocal';
   src: url('/fonts/roboto.woff2') format('woff2');
