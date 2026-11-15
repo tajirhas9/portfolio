@@ -8,12 +8,15 @@ language: "en"
 category: "Tech"
 ---
 
+import { Image } from 'astro:assets'
+import muslimNvim from '../../assets/img/muslim.nvim.png'
+
 _Github link: <a href="https://github.com/tajirhas9/muslim.nvim" target="_blank">tajirhas9/muslim.nvim</a>_
 
 <div style="text-align: right">السلام عليكم</div>
 
 As Muslim software engineers we spend hours in the editor. We read docs, ship features, and solve bugs — but the world of deadlines and sprints shouldn't make us miss our prayers. That’s why I built <a href="https://github.com/tajirhas9/muslim.nvim" target="_blank">muslim.nvim</a>: a tiny, fast Neovim plugin that calculates Muslim prayer times and shows the remaining time until the current waqt right in your statusline (perfectly integrated with lualine). No context switching, no extra apps — just your editor gently reminding you when it’s time to pause, reflect, and pray.
-<img src="/img/muslim.nvim.png" style="margin: auto; display: block; object-fit: cover; max-width: 45vw;" alt="Blog Logo for muslim.nvim"/>
+<Image src={muslimNvim} widths={[400, 800, 1200, 1908]} sizes="45vw" style="margin: auto; display: block; object-fit: cover; max-width: 45vw; height: auto;" alt="Blog Logo for muslim.nvim" />
 
 ## ✨ Features
 
