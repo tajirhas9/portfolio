@@ -5,6 +5,8 @@ import { dirname, join, resolve } from "node:path";
 
 const DIST = "dist";
 let failed = false;
+// REQUIRE_MATH=1 (set by scripts/check-math.mjs): the math checks must run, a SKIP counts as FAIL
+const requireMath = process.env.REQUIRE_MATH === "1";
 
 const report = (ok, name, detail = "") => {
     if (ok === null) return console.log(`SKIP ${name}${detail ? ` — ${detail}` : ""}`);
@@ -44,7 +46,7 @@ const extra = pages.filter((p) => !p.hasMath && hasKatexCss(p.css)).map((p) => p
 report(extra.length === 0, "katex only on math pages", extra.join(", "));
 
 const mathPages = pages.filter((p) => p.hasMath);
-if (mathPages.length === 0) report(null, "katex on math pages", "no page renders math");
+if (mathPages.length === 0) report(requireMath ? false : null, "katex on math pages", "no page renders math");
 else {
     const missing = mathPages.filter((p) => !hasKatexCss(p.css)).map((p) => p.file);
     report(missing.length === 0, "katex on math pages", missing.join(", ") || `${mathPages.length} page(s)`);
@@ -52,7 +54,7 @@ else {
 
 // every url() inside KaTeX CSS files resolves to a file in dist/
 const katexCssFiles = [...new Set(pages.flatMap((p) => p.linked))].filter((h) => hasKatexCss(readCss(h)));
-if (katexCssFiles.length === 0) report(null, "katex font urls resolve", "no KaTeX stylesheet linked");
+if (katexCssFiles.length === 0) report(requireMath ? false : null, "katex font urls resolve", "no KaTeX stylesheet linked");
 else {
     const broken = katexCssFiles.flatMap((href) => [...readCss(href).matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)]
         .map((m) => m[1]).filter((u) => !u.startsWith("data:"))
