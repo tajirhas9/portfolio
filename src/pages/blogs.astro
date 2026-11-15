@@ -2,50 +2,18 @@
 import '../styles/global.css';
 import Layout from '../layouts/Layout.astro';
 import NavBar from  '../components/NavBar.astro';
-import BlogList from '../components/BlogList.vue';
+import BlogList from '../components/BlogList.astro';
 
 let posts = Object.values(import.meta.glob('./blogs/**/*.{md,mdx}', { eager: true }))
 ---
 
 <Layout>
 <NavBar/>
-<BlogList all-posts={posts}  client:load/>
-<!-- <div class="blog-list-container"> -->
-<!--     <div class="blog-category"> -->
-<!--         <p class="heading">Categories</p> -->
-<!--         <ul> -->
-<!--             {Array.from(uniqueCategories).map(category =>  -->
-<!--             <li>{category}</li> -->
-<!--             )} -->
-<!--         </ul> -->
-<!--     </div> -->
-<!--     <div class="blog-list"> -->
-<!--             {posts.map(post =>  -->
-<!--             <div class="blog-item"> -->
-<!--                 <a href={post.url} class="title">{post.frontmatter.title}</a> -->
-<!--                 <p class="date" class="date">{formatDate(post.frontmatter.date)}</p> -->
-<!--                 <p class="description" class="description">{post.frontmatter.description}</p> -->
-<!--             </div>)} -->
-<!--     </div> -->
-<!-- </div> -->
+<BlogList allPosts={posts} />
 </Layout>
-
 
 <style>
     body {
         font-family: 'RobotoLocal', sans-serif;
     }
-
-
-
-
-
-    @media screen and (min-width: 40em) {
-        .blog-list {
-            max-width: 43em;
-            margin: 0 auto;
-        }
-    }
-
-
 </style>

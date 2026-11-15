@@ -1,0 +1,189 @@
+---
+import { formatDate } from "../js/utils";
+
+interface Props {
+    allPosts: any[];
+}
+
+const MIN_CATEGORIES = 2;
+
+const posts = [...Astro.props.allPosts]
+    .map((post) => ({
+        url: post.url,
+        title: post.frontmatter.title,
+        date: post.frontmatter.date,
+        description: post.frontmatter.description,
+        category: post.frontmatter.category ?? "",
+    }))
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+const categories = [
+    "All",
+    ...Array.from(new Set(posts.map((p) => p.category).filter(Boolean))).sort(),
+];
+const hasCategories = categories.length > MIN_CATEGORIES;
+---
+
+<div class="blog-list-container">
+    {
+        hasCategories && (
+            <div class="blog-categories">
+                <h2 class="heading">Categories</h2>
+                <ul>
+                    {categories.map((category) => (
+                        <li>
+                            <button type="button" class="blog-category" data-category={category}>
+                                {category}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        )
+    }
+    <div class:list={["blog-list", hasCategories ? "has-categories" : "no-categories"]}>
+        {
+            posts.map((post) => (
+                <div class="blog-item" data-category={post.category}>
+                    <a href={post.url} class="title">{post.title}</a>
+                    <p class="date">{formatDate(post.date)}</p>
+                    <p class="description">{post.description}</p>
+                </div>
+            ))
+        }
+    </div>
+</div>
+
+<script>
+    const items = document.querySelectorAll<HTMLElement>(".blog-item");
+    document.querySelectorAll<HTMLButtonElement>(".blog-category").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const category = btn.dataset.category;
+            items.forEach((item) => {
+                item.hidden = category !== "All" && item.dataset.category !== category;
+            });
+        });
+    });
+</script>
+
+<style>
+    .blog-list-container {
+        margin: auto;
+        max-width: 100%;
+        width: 100%;
+        clear: both;
+    }
+
+    .blog-categories {
+        text-align: right;
+        padding-right: 20px;
+        width: 20%;
+        margin-top: 50px;
+        float: left;
+        line-height: 1.5;
+    }
+
+    .blog-categories .heading {
+        font-size: 1.2em;
+        color: var(--text-color);
+        margin-bottom: 20px;
+    }
+
+    .blog-category {
+        cursor: pointer;
+        background: none;
+        border: none;
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        line-height: inherit;
+    }
+
+    .blog-category:hover,
+    .blog-category:focus-visible {
+        text-decoration: underline;
+    }
+
+    .blog-list {
+        width: 70%;
+    }
+
+    .has-categories {
+        float: right;
+    }
+
+    .no-categories {
+        width: 100%;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .blog-item {
+        width: 50%;
+        margin-left: 0;
+        margin-top: 20px;
+        padding: 10px;
+        background-color: var(--background-color);
+        border-radius: 5px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .blog-item[hidden] {
+        display: none;
+    }
+
+    .blog-item .title {
+        font-size: 1.2em;
+        color: var(--text-color);
+    }
+
+    .blog-item .date {
+        font-size: 0.9em;
+        color: #999;
+    }
+
+    .blog-item .description {
+        font-size: 0.9em;
+        color: #666;
+    }
+
+    a {
+        color: var(--text-color);
+        text-decoration: none;
+    }
+
+    a:hover {
+        text-decoration: underline;
+    }
+
+    ul {
+        list-style: none;
+        padding: 0;
+        max-width: 45em;
+        margin: 0 auto;
+    }
+
+    @media screen and (max-width: 60em) {
+        .blog-categories {
+            margin-left: 10px;
+        }
+
+        .blog-list {
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .blog-item {
+            align-self: center;
+            width: 80%;
+            padding: 10px;
+            margin: 10px auto;
+        }
+    }
+</style>
