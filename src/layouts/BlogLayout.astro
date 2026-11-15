@@ -2,6 +2,7 @@
 import "../styles/global.css";
 // KaTeX CSS is linked only on posts with math (remark-math-flag sets frontmatter.math)
 import katexCssHref from "katex/dist/katex.min.css?url";
+import { Font } from "astro:assets";
 import NavBar from "../components/NavBar.astro";
 import { formatDate } from "../js/utils.js";
 
@@ -25,6 +26,10 @@ const toc = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
             defer
             src="https://analytics.tajirhasnain.com/script.js"
             data-website-id="f2db96fc-2552-4f2e-a893-490c29f2873d"></script>
+        <Font cssVariable="--font-bitter" preload />
+        <Font cssVariable="--font-libre-caslon" preload />
+        <Font cssVariable="--font-ubuntu-mono" preload />
+        <Font cssVariable="--font-roboto" />
         <title>{title}</title>
         {frontmatter.math && <link rel="stylesheet" href={katexCssHref} />}
     </head>
@@ -122,7 +127,7 @@ const toc = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
         min-width: 0;
     }
     .blog-header {
-        font-family: "BitterLocal", serif;
+        font-family: var(--font-bitter);
         max-width: 50em;
         margin: 0 auto;
         p {
@@ -140,7 +145,7 @@ const toc = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
     article {
         width: 100%;
         height: 100%;
-        font-family: "LibreCaslonLocal", sans-serif;
+        font-family: var(--font-libre-caslon);
         color: var(--blog-color);
         max-width: 50em;
         margin: 0 auto;
@@ -155,7 +160,7 @@ const toc = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 
     /* Table of contents (shared) */
     .toc {
-        font-family: "BitterLocal", serif;
+        font-family: var(--font-bitter);
         color: var(--text-color);
         ul {
             list-style: none;

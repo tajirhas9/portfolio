@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 
 import vue from "@astrojs/vue";
 
@@ -20,6 +20,44 @@ export default defineConfig({
     site: "https://tajirhasnain.com", // Public URL without port
     base: "/",
     compressHTML: true,
+    fonts: [
+        {
+            provider: fontProviders.local(),
+            name: "Roboto",
+            cssVariable: "--font-roboto",
+            fallbacks: ["sans-serif"],
+            options: {
+                variants: [{ src: ["./src/assets/fonts/roboto.woff2"], weight: "normal", style: "normal", display: "swap" }],
+            },
+        },
+        {
+            provider: fontProviders.local(),
+            name: "Ubuntu Mono",
+            cssVariable: "--font-ubuntu-mono",
+            fallbacks: ["monospace"],
+            options: {
+                variants: [{ src: ["./src/assets/fonts/ubuntu-mono.woff2"], weight: "normal", style: "normal", display: "swap" }],
+            },
+        },
+        {
+            provider: fontProviders.local(),
+            name: "Bitter",
+            cssVariable: "--font-bitter",
+            fallbacks: ["serif"],
+            options: {
+                variants: [{ src: ["./src/assets/fonts/bitter.woff2"], weight: "normal", style: "normal", display: "swap" }],
+            },
+        },
+        {
+            provider: fontProviders.local(),
+            name: "Libre Caslon",
+            cssVariable: "--font-libre-caslon",
+            fallbacks: ["sans-serif"],
+            options: {
+                variants: [{ src: ["./src/assets/fonts/libre-caslon.woff2"], weight: "normal", style: "normal", display: "swap" }],
+            },
+        },
+    ],
     markdown: {
         processor: unified({
             remarkPlugins: [remarkMath, remarkMathFlag],

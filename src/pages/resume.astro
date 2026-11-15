@@ -9,7 +9,7 @@ try {
 } catch (e) {}
 ---
 
-<Layout>
+<Layout preload={['--font-roboto', '--font-bitter']}>
 <div class="container">
     <div class="header"> 
         <p id="name">Syed Tajir Hasnain</p>
@@ -270,7 +270,7 @@ Rule Mining over video data.</p>
         }
     }
     .container {
-        font-family: 'BitterLocal', 'RobotoLocal';
+        font-family: var(--font-bitter);
         color: #333;
         line-height: 1.5;
         position: relative;

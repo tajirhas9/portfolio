@@ -1,5 +1,12 @@
 ---
 import '../styles/global.css';
+import { Font } from 'astro:assets';
+
+interface Props {
+    // fonts this page renders above the fold; everything else is declared but not preloaded
+    preload?: Array<'--font-roboto' | '--font-ubuntu-mono' | '--font-bitter'>;
+}
+const { preload = ['--font-roboto', '--font-ubuntu-mono'] } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -12,6 +19,11 @@ import '../styles/global.css';
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<meta name="generator" content={Astro.generator} />
         <script defer src="https://analytics.tajirhasnain.com/script.js" data-website-id="f2db96fc-2552-4f2e-a893-490c29f2873d"></script>
+		<Font cssVariable="--font-roboto" preload={preload.includes('--font-roboto')} />
+		<Font cssVariable="--font-ubuntu-mono" preload={preload.includes('--font-ubuntu-mono')} />
+		<Font cssVariable="--font-bitter" preload={preload.includes('--font-bitter')} />
+		<!-- not rendered on these pages, but /blogs pulls in BlogLayout's CSS via its post list; define it so the variable never dangles (unused fonts are not downloaded) -->
+		<Font cssVariable="--font-libre-caslon" />
 		<title>Hi! I am Syed</title>
 	</head>
 	<body>
