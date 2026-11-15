@@ -5,12 +5,15 @@
             <span class="track" aria-hidden="true"></span>
             animate
         </label>
-        <div id="ai-1-3"></div>
+        <div id="ai-1-3"><svg viewBox="0 0 800 730" preserveAspectRatio="xMidYMin meet"></svg></div>
     </div>
 </template>
 <script setup>
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
-import * as d3 from 'd3';
+import { select } from 'd3-selection';
+import 'd3-transition'; // adds .transition() / .interrupt() to selections
+import { line } from 'd3-shape';
+import { easeCubicInOut } from 'd3-ease';
 import { paint, ink, arrow, palette } from './palette.js';
 
 const STORAGE_KEY = 'diagram-animate'
@@ -26,9 +29,10 @@ watch(animate, (on) => {
 const render = () => {
     const div = document.querySelector('#ai-1-3')
 
-    d3.select(div).selectAll('*').remove()
+    // the <svg> is server-rendered so its space is reserved before hydration
+    select(div).select('svg').selectAll('*').remove()
 
-    const svg = d3.select(div).append('svg').attr('viewBox', '0 0 800 730').attr('preserveAspectRatio', 'xMidYMin meet')
+    const svg = select(div).select('svg')
 
     svg.append("defs")
         .append("marker")
@@ -50,7 +54,7 @@ const render = () => {
     }
 
     const message = (x1, x2, y, dashed = false) => {
-        const path = svg.append('path').attr('d', d3.line()([[x1, y], [x2, y]])).attr('stroke', arrow).attr('fill', 'none').attr('marker-end', 'url(#arrow-tool)')
+        const path = svg.append('path').attr('d', line()([[x1, y], [x2, y]])).attr('stroke', arrow).attr('fill', 'none').attr('marker-end', 'url(#arrow-tool)')
         if (dashed) path.attr('stroke-dasharray', '5 4')
         flow.push(path.node())
     }
@@ -147,7 +151,7 @@ const animateFlow = (div, svg, flow, enabled) => {
     const GAP = 400 // ms of rest between steps
     let pos = null
 
-    const move = (duration, at, next) => dot.transition('flow').duration(duration).ease(d3.easeCubicInOut)
+    const move = (duration, at, next) => dot.transition('flow').duration(duration).ease(easeCubicInOut)
         .attrTween('transform', () => t => { const p = at(t); pos = p; return `translate(${p.x},${p.y})` })
         .on('end', next)
 
