@@ -1,0 +1,232 @@
+---
+layout: '../../layouts/BlogLayout.astro'
+title: "Introducing pdf2epub.ai"
+author: "Syed Tajir Hasnain"
+date: 2026-11-15
+description: "Turn any PDF, digital or scanned, into a clean, reflowable EPUB 3."
+category: "Projects"
+---
+
+import { Image } from 'astro:assets'
+import imgPopsci1920Gilbreth from '../../assets/img/pdf2epub/popsci-1920-gilbreth.webp'
+import imgHarpers1864Spread from '../../assets/img/pdf2epub/harpers-1864-spread.webp'
+import imgHarpers1900SpreadAi from '../../assets/img/pdf2epub/harpers-1900-spread-ai.webp'
+import imgPopsci1920Bear from '../../assets/img/pdf2epub/popsci-1920-bear.webp'
+import imgConvert from '../../assets/img/pdf2epub/convert.webp'
+import imgWorkbench from '../../assets/img/pdf2epub/workbench.webp'
+
+Lately I have been reading a lot of research articles, and almost all of them come as PDFs. On a
+laptop that is fine, but on a phone or an e-reader it is painful: tiny text, two columns, and
+constant zooming and panning just to finish one paragraph. What I wanted was an EPUB, where the text
+reflows to fit the screen.
+
+So I tried converting them. The converters I found mostly read the text off the page and dumped it
+into HTML. Running headers and page numbers ended up in the middle of sentences, footnotes became
+loose numbers, and figures came out broken or in the wrong place. Scanned papers were even worse.
+
+That is how pdf2epub.ai started: a tool that turns any PDF, digital or scanned, into a clean,
+reflowable EPUB 3. In this post I explain the idea behind it and how it works.
+
+<figure style="margin: 1.5em 0;">
+  <Image src={imgPopsci1920Gilbreth} widths={[400, 800, 1200, 1600]} sizes="(max-width: 60em) 90vw, 800px" priority style="display: block; max-width: 100%; height: auto; margin: auto;" alt="Popular Science page about Frank Gilbreth: the original scanned PDF, the EPUB without AI review where the name is split into 'Gil br eth', and the EPUB with AI review where the name and opening sentence are correct" />
+  <figcaption style="text-align: center; font-size: 0.9em;">A scanned 1920 magazine page, and the EPUB pdf2epub.ai makes from it, without and with the optional AI review.</figcaption>
+</figure>
+
+> GitHub link: <a href="https://github.com/tajirhas9/pdf2epub-ai.git" target="_blank">tajirhas9/pdf2epub-ai</a>
+
+## PDF vs EPUB
+
+### PDF
+
+PDF, Portable Document Format, is the most common format for fixed-layout documents. It is an ISO
+standard that places every glyph, image and line of text at an exact coordinate on the page, to
+mimic what the printed copy looks like. PDF has some benefits:
+
+- It is highly portable across operating systems.
+- It is very easy to create one from a scanned hard copy.
+
+But:
+
+- It is not easy to change or modify.
+- The layout is static.
+- It is very hard to parse information from it.
+
+### EPUB
+
+EPUB, Electronic Publication, is a zip file of a small website: XHTML pages, CSS, images and a
+manifest. It is just HTML with its own standards. Since it is basically a web page, we can
+customize, modify or parse it however we like, and the text reflows to fit any screen.
+
+
+## Convert PDF to EPUB
+
+It is very hard to parse information from a PDF. However, in this deep learning era, we can use OCR
+_(Optical Character Recognition)_ to read the characters from a PDF, render them as HTML, and so
+convert the PDF to EPUB.
+
+The basic architecture would look like this:
+
+
+import PDF2EPUBFlowchart from '../../components/diagrams/pdf2epub-ai/PDF2EPUBFlowchart.astro'
+
+<PDF2EPUBFlowchart />
+
+
+## The problem
+
+With this basic architecture, it is not easy to figure out the structure of a book from OCR alone.
+YOLO gives you the regions to separate sections, but:
+
+- it fails to give you headers, footers and page numbers, so they leak into the text,
+- it can't tell section headings and chapter starts and ends apart from normal text,
+- citations and footnotes end up as stray numbers and loose text at the bottom of the page,
+- if an image spans two pages, it cannot merge the halves and show it as a whole.
+
+It just scans area by area and gives you the characters from the PDF, that is all.
+
+
+## How pdf2epub.ai solves these problems
+
+pdf2epub.ai doesn't write the OCR output straight into HTML. It first builds an **intermediate
+representation (IR)** of the book: a JSON model where every page is a list of *blocks*. Each block
+knows what it is (title, heading, paragraph, figure, caption, footnote…), what role it plays
+(content, or header, footer, page number, decoration), where it sits on the page, its text, and its
+place in the reading order. A heading block looks like this:
+
+```json
+{
+  "id": "p0012-b003",
+  "type": "heading",
+  "role": "content",
+  "level": 2,
+  "bbox": { "x0": 0.12, "y0": 0.08, "x1": 0.88, "y1": 0.12 },
+  "order": 0,
+  "spans": [{ "text": "Killing a Bear with Electricity", "lang": "en" }]
+}
+```
+
+Every step below only adds to the IR or corrects it, and the EPUB is generated from it at the very
+end.
+
+import PDF2EPUBPipeline from '../../components/diagrams/pdf2epub-ai/PDF2EPUBPipeline.vue'
+
+<PDF2EPUBPipeline client:visible />
+
+Click any step in the diagram to see what it does. In short:
+
+### Reading the page
+
+Each page becomes an image (scans are used at their original resolution). A layout model,
+PaddleOCR's PP-DocLayout, splits it into typed regions: heading, text, picture, caption, footnote.
+OCR then reads line by line inside those regions, with the model for the right script. If the PDF
+already has a good text layer, that text is used directly and OCR is skipped.
+
+### Cleaning up the book
+
+Some things only show up when you look at the whole book:
+
+- **Headers, footers, page numbers.** Text that repeats in the margins across many pages is removed
+  from the content. The printed page numbers are kept as page markers in the EPUB.
+- **Reading order.** Blocks are ordered column by column, and paragraphs that were split by a
+  picture or a page break are joined back.
+- **Footnotes.** Each note becomes its own block, and the small number in the text becomes a link to
+  it.
+- **Headings.** Headings become real chapter titles, which give the EPUB its chapters and table of
+  contents.
+
+### Pictures across two pages
+
+When a picture is printed across two facing pages, the two halves are aligned and stitched into one
+picture, but only if the seam clearly matches. If it doesn't, the halves stay separate unless the AI
+review confirms they belong together.
+
+<figure style="margin: 1.5em 0;">
+  <Image src={imgHarpers1864Spread} widths={[400, 800, 1200, 1600]} sizes="(max-width: 60em) 90vw, 800px" style="display: block; max-width: 100%; height: auto; margin: auto;" alt="Harper's Weekly 1864 double-page Civil War engraving: a page-by-page conversion gives two half pictures on two pages; pdf2epub.ai joins them into one picture" />
+  <figcaption style="text-align: center; font-size: 0.9em;">The seam matches, so the two halves are stitched into one picture. No AI needed.</figcaption>
+</figure>
+
+<figure style="margin: 1.5em 0;">
+  <Image src={imgHarpers1900SpreadAi} widths={[400, 800, 1200, 1600]} sizes="(max-width: 60em) 90vw, 800px" style="display: block; max-width: 100%; height: auto; margin: auto;" alt="Harper's Weekly 1900 double-page cartoon: without AI review the two halves stay on separate pages; with AI review they are joined into one picture" />
+  <figcaption style="text-align: center; font-size: 0.9em;">A dark engraving where the seam can't be proven: the halves are joined only after the AI review confirms they are one picture.</figcaption>
+</figure>
+
+### AI review (optional)
+
+A vision LLM (any OpenAI-compatible API, local or cloud) looks at each page image next to the IR
+and suggests fixes: a misread word, a wrong heading, a block in the wrong order. It never writes the
+book itself. Each suggestion is a small edit that is checked before it is applied, so it can't add
+text that isn't on the page.
+
+<figure style="margin: 1.5em 0;">
+  <Image src={imgPopsci1920Bear} widths={[400, 800, 1200, 1600]} sizes="(max-width: 60em) 90vw, 800px" style="display: block; max-width: 100%; height: auto; margin: auto;" alt="Popular Science page 'Killing a Bear with Electricity': without AI review the headline reads 'Kill in ga Bear with Electricity'; with AI review it reads 'Killing a Bear with Electricity'" />
+  <figcaption style="text-align: center; font-size: 0.9em;">Without review (middle) the headline reads "Kill in ga Bear"; with a small local model reviewing (right) it reads "Killing a Bear".</figcaption>
+</figure>
+
+### Building the EPUB
+
+Finally, each page of the IR is turned into a small Vue component. A Vite build renders them to
+XHTML, joins the pages into chapters, adds the table of contents and page list, and packages
+everything as an EPUB 3, which is then validated with epubcheck.
+
+
+## Try it
+
+You need [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org) 22.12 or newer. Then
+install it with one command:
+
+```bash
+uv tool install --python 3.11 "pdf2epub @ git+https://github.com/tajirhas9/pdf2epub-ai"
+```
+
+The OCR models are downloaded on first use (about 250 MB), with the GPU build if you have an NVIDIA
+card. On a Mac it uses Apple's built-in text recognition.
+
+### In the browser
+
+```bash
+pdf2epub ui
+```
+
+A short setup checks your system and asks whether you want an AI model for the review (or none).
+Then drop a PDF on the page, press **Convert to EPUB**, and download the result.
+
+<figure style="margin: 1.5em 0;">
+  <Image src={imgConvert} widths={[400, 770]} sizes="(max-width: 60em) min(90vw, 420px), 420px" style="display: block; max-width: min(100%, 420px); height: auto; margin: auto;" alt="Convert screen: a chosen 8-page PDF, English as the book language, AI page review on for pages that need it, and the output file name" />
+  <figcaption style="text-align: center; font-size: 0.9em;">The convert screen of the web app.</figcaption>
+</figure>
+
+### In the terminal
+
+```bash
+pdf2epub init                    # once: AI model (or none), API key, languages, output folder
+pdf2epub run paper.pdf           # → paper.epub in the current folder
+pdf2epub run paper.pdf --no-llm  # fastest: skip the AI review (fine for clean digital PDFs)
+```
+
+The AI review works with any OpenAI-compatible API: a local server like llama.cpp, LM Studio or
+Ollama, or a cloud provider like OpenAI, Gemini, OpenRouter or DeepSeek. Long books can be paused
+and resumed at any time. Every finished page is saved.
+
+If you want to see what happened on a page, the workbench shows the original next to the detected
+blocks and how the page renders on a phone and a tablet:
+
+<figure style="margin: 1.5em 0;">
+  <Image src={imgWorkbench} widths={[400, 800, 1200, 1440]} sizes="(max-width: 60em) 90vw, 800px" style="display: block; max-width: 100%; height: auto; margin: auto;" alt="Page workbench: the original scanned page with detected text and picture boxes next to phone, tablet and two-page renderings of the same page, and a table of the page's blocks with type, role, confidence and text" />
+  <figcaption style="text-align: center; font-size: 0.9em;">The page workbench.</figcaption>
+</figure>
+
+The code, documentation and more samples are on GitHub:
+<a href="https://github.com/tajirhas9/pdf2epub-ai" target="_blank">tajirhas9/pdf2epub-ai</a>.
+Issues and pull requests are welcome.
+
+<sub>Sample pages from *Harper's Weekly* (1864, 1900) and *Popular Science Monthly* (1920), public
+domain, digitized by the Internet Archive.</sub>
+
+<script src="https://utteranc.es/client.js"
+        repo="tajirhas9/portfolio"
+        issue-number="7"
+        label="blog"
+        theme="github-light"
+        crossorigin="anonymous"
+        async>
+</script>

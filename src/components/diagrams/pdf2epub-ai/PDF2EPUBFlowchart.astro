@@ -1,0 +1,193 @@
+---
+import { line } from 'd3-shape';
+
+interface Props {
+    // Set to false to keep the fixed 760×1110 size instead of scaling to the parent width
+    responsive?: boolean;
+}
+const { responsive = true } = Astro.props;
+
+const W = 760, H = 1110, CX = 380;
+
+const palette = {
+    input: { fill: "#eef2ff", stroke: "#6366f1" },
+    process: { fill: "#ecfdf5", stroke: "#10b981" },
+    data: { fill: "#fff7ed", stroke: "#f59e0b" },
+    decision: { fill: "#fef2f2", stroke: "#ef4444" },
+    tag: { fill: "#f0f9ff", stroke: "#0ea5e9" },
+    output: { fill: "#f5f3ff", stroke: "#8b5cf6" }
+};
+
+const nodes = [
+    { id: "pdf", x: CX, y: 50, w: 180, h: 50, shape: "doc", kind: "input", label: "PDF" },
+    { id: "yolo", x: CX, y: 140, w: 220, h: 50, shape: "process", kind: "process", label: "YOLO", sub: "layout detection" },
+    { id: "regions", x: CX, y: 230, w: 210, h: 50, shape: "data", kind: "data", label: "Regions detected" },
+    { id: "div", x: CX, y: 320, w: 210, h: 50, shape: "tag", kind: "tag", label: "<div>", sub: "one per region", mono: true },
+    { id: "ocr", x: CX, y: 430, w: 200, h: 50, shape: "process", kind: "process", label: "OCR" },
+    { id: "dec", x: CX, y: 540, w: 210, h: 110, shape: "decision", kind: "decision", label: "Character", label2: "identified?" },
+    { id: "p", x: 220, y: 670, w: 160, h: 50, shape: "tag", kind: "tag", label: "<p>", sub: "text content", mono: true },
+    { id: "img", x: 540, y: 670, w: 160, h: 50, shape: "tag", kind: "tag", label: "<img>", sub: "region as image", mono: true },
+    { id: "append", x: CX, y: 780, w: 240, h: 50, shape: "process", kind: "process", label: "Append to region's <div>" },
+    { id: "xhtml", x: CX, y: 885, w: 240, h: 50, shape: "process", kind: "process", label: "Build XHTML document", sub: "one per PDF page" },
+    { id: "package", x: CX, y: 975, w: 240, h: 50, shape: "process", kind: "process", label: "Package EPUB", sub: "OPF manifest · nav · images" },
+    { id: "epub", x: CX, y: 1065, w: 180, h: 50, shape: "doc", kind: "output", label: "EPUB" }
+];
+
+const edges = [
+    { pts: [[CX, 75], [CX, 115]] },
+    { pts: [[CX, 165], [CX, 205]] },
+    { pts: [[CX, 255], [CX, 295]] },
+    { pts: [[CX, 345], [CX, 405]] },
+    { pts: [[CX, 455], [CX, 485]] },
+    { pts: [[275, 540], [220, 540], [220, 645]], label: "Yes", lx: 238, ly: 530 },
+    { pts: [[485, 540], [540, 540], [540, 645]], label: "No", lx: 505, ly: 530 },
+    { pts: [[220, 695], [220, 725], [340, 725], [340, 755]] },
+    { pts: [[540, 695], [540, 725], [420, 725], [420, 755]] },
+    {
+        pts: [[500, 780], [665, 780], [665, 430], [480, 430]], loop: true,
+        label: "next region", lx: 655, ly: 600, anchor: "end"
+    },
+    { pts: [[CX, 805], [CX, 860]], label: "all regions done", lx: CX + 10, ly: 848 },
+    { pts: [[CX, 910], [CX, 950]] },
+    { pts: [[CX, 1000], [CX, 1040]] }
+];
+
+function shapePath(d) {
+    const w = d.w / 2, h = d.h / 2;
+    switch (d.shape) {
+        case "data": {
+            const s = 14;
+            return `M${-w + s},${-h} L${w + s},${-h} L${w - s},${h} L${-w - s},${h} Z`;
+        }
+        case "decision":
+            return `M0,${-h} L${w},0 L0,${h} L${-w},0 Z`;
+        case "doc": {
+            const wave = 8;
+            return `M${-w},${-h} L${w},${-h} L${w},${h - wave}
+              C${w / 2},${h + wave} ${-w / 2},${h - 3 * wave} ${-w},${h - wave} Z`;
+        }
+        default: {
+            const r = d.shape === "tag" ? 6 : 10;
+            return `M${-w + r},${-h} H${w - r} Q${w},${-h} ${w},${-h + r}
+              V${h - r} Q${w},${h} ${w - r},${h} H${-w + r} Q${-w},${h} ${-w},${h - r}
+              V${-h + r} Q${-w},${-h} ${-w + r},${-h} Z`;
+        }
+    }
+}
+
+const markerId = 'arrow-pdf-flow';
+const edgePath = line();
+---
+
+<div class="pdf-flowchart">
+    <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width={responsive ? '100%' : W}
+        height={responsive ? undefined : H}
+        role="img"
+        aria-label="Flowchart: PDF to YOLO to detected regions to div tags; for each region OCR decides between p and img tags; the results are built into XHTML documents and packaged as an EPUB"
+    >
+        <defs>
+            <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 Z" fill="#6b7280" />
+            </marker>
+        </defs>
+
+        <!-- Loop group -->
+        <g>
+            <rect class="group-box" x="50" y="380" width="660" height="450" rx="14" />
+            <text class="group-label" x="68" y="402">↻ For every region</text>
+        </g>
+
+        <!-- Edges -->
+        <g>
+            {edges.map((d) => (
+                <path class={'edge' + (d.loop ? ' loop' : '')} d={edgePath(d.pts)} marker-end={`url(#${markerId})`} />
+            ))}
+            {edges.filter((d) => d.label).map((d) => (
+                <text class="edge-label" x={d.lx} y={d.ly} text-anchor={d.anchor || 'start'}>{d.label}</text>
+            ))}
+        </g>
+
+        <!-- Nodes -->
+        <g>
+            {nodes.map((d) => (
+                <g transform={`translate(${d.x},${d.y})`}>
+                    <path class="node-shape" d={shapePath(d)} fill={palette[d.kind].fill} stroke={palette[d.kind].stroke} />
+                    <text class={'node-label' + (d.mono ? ' mono' : '')} y={d.label2 ? -9 : d.sub ? -7 : 0}>{d.label}</text>
+                    {d.label2 && <text class="node-label" y="9">{d.label2}</text>}
+                    {d.sub && <text class="node-sub" y="11">{d.sub}</text>}
+                </g>
+            ))}
+        </g>
+    </svg>
+</div>
+
+<style>
+.pdf-flowchart {
+    max-width: 760px;
+    margin: 0 auto;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.pdf-flowchart svg {
+    display: block;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.pdf-flowchart .node-shape {
+    stroke-width: 1.5;
+}
+
+.pdf-flowchart .node-label {
+    font-size: 14px;
+    fill: #1f2328;
+    dominant-baseline: middle;
+    text-anchor: middle;
+}
+
+.pdf-flowchart .node-sub {
+    font-size: 11px;
+    fill: #6b7280;
+    dominant-baseline: middle;
+    text-anchor: middle;
+}
+
+.pdf-flowchart .mono {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-weight: 600;
+}
+
+.pdf-flowchart .edge {
+    fill: none;
+    stroke: #6b7280;
+    stroke-width: 1.5;
+}
+
+.pdf-flowchart .edge.loop {
+    stroke-dasharray: 5 4;
+}
+
+.pdf-flowchart .edge-label {
+    font-size: 12px;
+    fill: #374151;
+    font-weight: 600;
+}
+
+.pdf-flowchart .group-box {
+    fill: #f3f6fb;
+    stroke: #94a3b8;
+    stroke-dasharray: 6 5;
+    stroke-width: 1.2;
+}
+
+.pdf-flowchart .group-label {
+    font-size: 12px;
+    fill: #475569;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+</style>

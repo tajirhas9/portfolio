@@ -24,9 +24,9 @@ After having this change in perspective, my questions changed. Previously, I was
 
 But how will the LLM know about our product? Okay, we need to provide the product manual in the prompt along with the question. So, our system became:
 
-import AiDiagramOne from '../../../components/diagrams/AiDiagramOne.vue'
+import AiDiagramOne from '../../../components/diagrams/AiDiagramOne.astro'
 
-<AiDiagramOne client:load/>
+<AiDiagramOne />
 
 
 ## Do we really send 100 pages with every question?
@@ -66,9 +66,9 @@ and these for every question:
 
 Now, the LLM has only the information that "might be" relevant to the question. The prompt is a lot smaller, so fewer tokens to process and less money from our pocket. Sure, the retrieval step adds a bit of time on its own, but that is a trade-off we can live with. And we no longer need a huge context window. Who needs that for a simple question? Maybe to summarize One Piece, sure! So now, our system has one additional layer before the LLM that does RAG. You see, we are already moving away from a basic Q/A process. I mean, it still does Q/A. But, we are adding layers to the system aside from only LLM to solve our needs.
 
-import AiDiagramRAG from '../../../components/diagrams/AiDiagramRAG.vue'
+import AiDiagramRAG from '../../../components/diagrams/AiDiagramRAG.astro'
 
-<AiDiagramRAG client:load />
+<AiDiagramRAG />
 
 
 ---
@@ -95,7 +95,7 @@ Since I called it a communication schema, let me illustrate an example on how it
 
 import AiDiagramToolCall from '../../../components/diagrams/AiDiagramToolCall.vue'
 
-<AiDiagramToolCall client:load />
+<AiDiagramToolCall client:visible />
 
 The system is looking more and more complex. Now, our system has:
 
@@ -106,9 +106,9 @@ The system is looking more and more complex. Now, our system has:
 
 At this point, we can call our system _(minus the LLM)_ a harness, and the entire infrastructure _(system + LLM)_ an AI Agent. For more on what a harness or an agent is, you can read <a href="https://www.langchain.com/blog/the-anatomy-of-an-agent-harness" target="_blank">this beautiful blog from LangChain</a>.
 
-import AiDiagramGraph from '../../../components/diagrams/AiDiagramGraph.vue'
+import AiDiagramGraph from '../../../components/diagrams/AiDiagramGraph.astro'
 
-<AiDiagramGraph client:load />
+<AiDiagramGraph />
 
 ## Implementation Guideline
 
@@ -135,9 +135,9 @@ Let's take an example from above that, the LLM sends us a structured response fo
 
 Here is the whole path from raw tokens to a tool result. The shaded part is what a hosted API already does for us. Everything else, we have to do by ourselves in a vanilla python program:
 
-import AiDiagramToolParse from '../../../components/diagrams/AiDiagramToolParse.vue'
+import AiDiagramToolParse from '../../../components/diagrams/AiDiagramToolParse.astro'
 
-<AiDiagramToolParse client:load />
+<AiDiagramToolParse />
 
 And that is only the happy path. We have not even thought about what happens when the JSON is broken halfway, when the LLM asks for two tools in one turn, or when our function throws an error.
 

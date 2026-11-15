@@ -11,3 +11,6 @@ export const ink = '#333'
 export const arrow = '#666'
 
 export const paint = (selection, role) => selection.attr('fill', palette[role].fill).attr('stroke', palette[role].stroke)
+
+// attribute form of paint() for build-time (Astro) diagrams: <rect {...paintAttrs('llm')} />
+export const paintAttrs = (role) => ({ fill: palette[role].fill, stroke: palette[role].stroke })

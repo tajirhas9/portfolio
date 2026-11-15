@@ -1,6 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import NavBar from  '../components/NavBar.astro';
+import { Image } from 'astro:assets';
+import profile from '../assets/img/profile.webp';
 // Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
 // Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
 ---
@@ -14,7 +16,7 @@ import NavBar from  '../components/NavBar.astro';
         <p>Software Engineer · AI Engineer</p>
     </div>
     <article>
-        <a id="avatar"><img loading="lazy" src="/img/profile.webp" alt="Syed Tajir Hasnain"/></a>
+        <a id="avatar"><Image src={profile} alt="Syed Tajir Hasnain" width={150} height={150} densities={[1, 2]} fit="cover" position="center" priority /></a>
         <p>
         Hi there! I am a software engineer at <a href="https://aixelink.com/" target="_blank">Aixelink Sàrl</a>. I have been in healthcare IT for over 5 years now. I started my professional career as a software engineer back in 2020 when I was still a 3rd year undergrad student in Chittagong University of Engineering & Technology (CUET) majoring in Computer Science & Engineering. I work as the Frontend Team Lead (JavaScript) and Medical Device Driver developer (C#) for Aixelink Sàrl. Currently, I am leading the AI initiative at Aixelink, building AI-driven assistance for healthcare professionals in critical care, from agentic AI workflows on the backend to real-time interfaces for clinicians. I have been deeply invested in various frontend web technologies and developing systems for ICU and Operating Rooms for the last couple of years. My expertise lies mostly in solving critical frontend problems, building LLM-powered agentic systems, developing and optimizing complex web solutions and core JavaScript language and runtime. Before starting my professional career, I was a competitive programmer for around 3 years and attended a lot of online and onsite coding competitions including ICPC 2019, <a href="https://codeforces.com/profile/tajirhas9" target="_blank">Codeforces</a> and so on.</p>
         <hr style="margin-top: 50px;"/>
