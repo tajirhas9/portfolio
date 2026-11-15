@@ -44,7 +44,7 @@ const checkIslands = (pageName, expected) => {
 const checkSvg = (pageName, name, opener, viewBox) => {
     const html = pages[pageName];
     if (html === null) return report(null, name, "page not built");
-    const re = new RegExp(`${opener}[^>]*><svg[^>]*viewBox="${viewBox}"`);
+    const re = new RegExp(`${opener}[^>]*>\\s*<svg[^>]*viewBox="${viewBox}"`);
     report(re.test(html), name);
 };
 

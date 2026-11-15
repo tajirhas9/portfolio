@@ -1,0 +1,64 @@
+---
+import { line, curveBasis } from 'd3-shape';
+import { paintAttrs, arrow } from './palette.js';
+
+const curve = line().curve(curveBasis).x((d) => d.x).y((d) => d.y);
+
+const edges = [
+    [{ x: 200, y: 65 }, { x: 288, y: 85 }],   // manual -> prompt
+    [{ x: 200, y: 210 }, { x: 288, y: 175 }], // question -> prompt
+    [{ x: 460, y: 130 }, { x: 528, y: 130 }], // prompt -> LLM
+    [{ x: 630, y: 130 }, { x: 678, y: 130 }], // LLM -> response
+].map((points) => curve(points));
+---
+
+<div id="ai-1-1">
+    <svg viewBox="0 0 800 280" preserveAspectRatio="xMidYMin meet">
+        <!-- Product manual -->
+        <rect x="50" y="20" width="150" height="90" {...paintAttrs('knowledge')} />
+        <text x="125" y="70" text-anchor="middle">Product Manual</text>
+
+        <!-- Question -->
+        <rect x="50" y="165" width="150" height="90" {...paintAttrs('input')} />
+        <text x="125" y="215" text-anchor="middle">Question</text>
+
+        <!-- Prompt: manual first (static prefix, can be cached), question after -->
+        <text x="375" y="30" text-anchor="middle">Prompt</text>
+        <rect x="290" y="40" width="170" height="90" {...paintAttrs('knowledge')} />
+        <text x="375" y="82" text-anchor="middle">Product Manual</text>
+        <text x="375" y="102" text-anchor="middle" font-size="12" fill="gray">(cached prefix)</text>
+        <rect x="290" y="130" width="170" height="90" {...paintAttrs('input')} />
+        <text x="375" y="180" text-anchor="middle">Question</text>
+
+        <!-- LLM -->
+        <rect x="530" y="80" width="100" height="100" {...paintAttrs('llm')} />
+        <text x="580" y="135" text-anchor="middle">LLM</text>
+
+        <!-- Response -->
+        <rect x="680" y="80" width="100" height="100" {...paintAttrs('output')} />
+        <text x="730" y="135" text-anchor="middle">Response</text>
+
+        <defs>
+            <marker id="arrow-one" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill={arrow} />
+            </marker>
+        </defs>
+
+        {edges.map((d) => <path d={d} stroke={arrow} fill="none" marker-end="url(#arrow-one)" />)}
+    </svg>
+</div>
+
+<style>
+    #ai-1-1 {
+        margin-top: 50px;
+        overflow-x: auto;
+    }
+
+    #ai-1-1 svg {
+        display: block;
+        width: 100%;
+        max-width: 800px;
+        min-width: 560px;
+        height: auto;
+    }
+</style>
