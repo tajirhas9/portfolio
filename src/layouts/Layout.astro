@@ -1,12 +1,21 @@
 ---
 import '../styles/global.css';
 import { Font } from 'astro:assets';
+import { ogImage } from '../js/og-image.js';
 
 interface Props {
     // fonts this page renders above the fold; everything else is declared but not preloaded
     preload?: Array<'--font-roboto' | '--font-ubuntu-mono' | '--font-bitter'>;
+    title?: string;
+    description?: string;
 }
-const { preload = ['--font-roboto', '--font-ubuntu-mono'] } = Astro.props;
+const {
+    preload = ['--font-roboto', '--font-ubuntu-mono'],
+    title = 'Hi! I am Syed',
+    description = 'Portfolio and blog of Syed Tajir Hasnain, Software Engineer and AI Engineer building web and AI solutions for healthcare.',
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const og = await ogImage(Astro.site);
 ---
 <!doctype html>
 <html lang="en">
@@ -14,7 +23,18 @@ const { preload = ['--font-roboto', '--font-ubuntu-mono'] } = Astro.props;
 		<meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="author" content="Syed Tajir Hasnain"/>
-        <meta name="description" content="Portfolio and blog of Syed Tajir Hasnain, Software Engineer and AI Engineer building web and AI solutions for healthcare." />
+        <meta name="description" content={description} />
+        <link rel="canonical" href={canonical} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Syed Tajir Hasnain" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={og.src} />
+        <meta property="og:image:width" content={String(og.width)} />
+        <meta property="og:image:height" content={String(og.height)} />
+        <meta property="og:image:alt" content={og.alt} />
+        <meta name="twitter:card" content="summary" />
         <link rel="sitemap" href="/sitemap-index.xml" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<meta name="generator" content={Astro.generator} />
@@ -24,7 +44,7 @@ const { preload = ['--font-roboto', '--font-ubuntu-mono'] } = Astro.props;
 		<Font cssVariable="--font-bitter" preload={preload.includes('--font-bitter')} />
 		<!-- not rendered on these pages, but /blogs pulls in BlogLayout's CSS via its post list; define it so the variable never dangles (unused fonts are not downloaded) -->
 		<Font cssVariable="--font-libre-caslon" />
-		<title>Hi! I am Syed</title>
+		<title>{title}</title>
 	</head>
 	<body>
 		<slot />

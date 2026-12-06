@@ -14,10 +14,14 @@ import { unified } from "@astrojs/markdown-remark";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import remarkMathFlag from "./src/js/remark-math-flag.mjs";
+import { blogLastmod } from "./src/js/sitemap-lastmod.mjs";
+
+const SITE = "https://tajirhasnain.com";
+const lastmod = blogLastmod(SITE);
 
 // https://astro.build/config
 export default defineConfig({
-    site: "https://tajirhasnain.com", // Public URL without port
+    site: SITE, // Public URL without port
     base: "/",
     compressHTML: true,
     fonts: [
@@ -64,7 +68,14 @@ export default defineConfig({
             rehypePlugins: [rehypeKatex],
         }),
     },
-    integrations: [vue(), sitemap(), expressiveCode({
+    integrations: [vue(), sitemap({
+        filter: (page) => !/\/(404|drafts?)(\/|$)/.test(new URL(page).pathname),
+        serialize(item) {
+            const d = lastmod.get(item.url);
+            if (d) item.lastmod = d.toISOString();
+            return item;
+        },
+    }), expressiveCode({
         plugins: [pluginCollapsibleSections(), pluginLineNumbers()],
         themes: ['one-dark-pro', 'solarized-light'],
     }), mdx()],

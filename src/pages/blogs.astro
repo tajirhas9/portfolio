@@ -7,7 +7,7 @@ import BlogList from '../components/BlogList.astro';
 let posts = Object.values(import.meta.glob('./blogs/**/*.{md,mdx}', { eager: true }))
 ---
 
-<Layout>
+<Layout title="Blog — Syed Tajir Hasnain" description="Posts by Syed Tajir Hasnain on software engineering, AI, Neovim, homelab and side projects.">
 <NavBar/>
 <BlogList allPosts={posts} />
 </Layout>
