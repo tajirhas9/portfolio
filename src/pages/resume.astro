@@ -210,7 +210,7 @@ import Layout from '../layouts/Layout.astro';
             </li>
         </ul>
     </div>
-    <div class="experience">
+    <div class="experience experience--keep-together">
         <p class="section-title">Achievements</p>
         <ul>
             <li class="experience-item">
@@ -678,7 +678,7 @@ Rule Mining over video data.</p>
           padding: 0;
           margin: 0;
           max-width: none;
-          line-height: 1.4;
+          line-height: 1.5;
       }
       .experience {
           margin-top: 10px;
@@ -697,6 +697,10 @@ Rule Mining over video data.</p>
       }
       .experience-item {
           margin-bottom: 0;
+          page-break-inside: avoid;
+          break-inside: avoid;
+      }
+      .experience--keep-together {
           page-break-inside: avoid;
           break-inside: avoid;
       }
@@ -720,6 +724,7 @@ Rule Mining over video data.</p>
       }
       .experience-details {
           margin-top: 2px;
+          font-size: 13px; /* ~9.75pt; offsets the taller line-height so experience still fits page 1 */
           background-color: #f2f2f2;
           -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
