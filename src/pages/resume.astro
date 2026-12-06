@@ -1,12 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-
-let muslimNvimStars = null;
-try {
-    const res = await fetch('https://api.github.com/repos/tajirhas9/muslim.nvim');
-    const data = await res.json();
-    muslimNvimStars = data.stargazers_count;
-} catch (e) {}
 ---
 
 <Layout preload={['--font-roboto', '--font-bitter']} title="Resume — Syed Tajir Hasnain" description="Resume of Syed Tajir Hasnain, Software Engineer and AI Engineer.">
@@ -174,7 +167,21 @@ try {
             <li class="experience-item">
                 <div class="experience-header">
                     <ul class="company-info">
-                        <li class="company-name"><a href="https://github.com/tajirhas9/muslim.nvim" target="_blank">muslim.nvim</a>{muslimNvimStars !== null && <span class="stars">⭐ {muslimNvimStars}</span>}</li>
+                        <li class="company-name"><a href="https://github.com/tajirhas9/pdf2epub-ai" target="_blank">pdf2epub.ai</a><a class="stars is-loading" data-repo="tajirhas9/pdf2epub-ai" href="https://github.com/tajirhas9/pdf2epub-ai/stargazers" target="_blank" title="Stargazers on GitHub" aria-busy="true" aria-label="Loading GitHub stars"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="star-clip-pdf2epub"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></clipPath></defs><g clip-path="url(#star-clip-pdf2epub)"><rect class="star-fill" width="24" height="24"/></g><path class="star-outline" d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="stars-count"></span></a></li>
+                        <li class="company-title">Document Conversion Tool · Python, Vue, TypeScript</li>
+                    </ul>
+                    <p class="experience-period">
+                        <span>October, 2026</span>
+                    </p>
+                </div>
+                <div class="experience-details">
+                    <p>Converts any PDF, digital or scanned, into a clean, reflowable EPUB 3. Strips running headers and page numbers, keeps footnotes linked to their references, and places figures where they belong. Scanned pages go through OCR, with an optional LLM review pass that fixes recognition errors. Includes a web workbench for converting and inspecting books.</p>
+                </div>
+            </li>
+            <li class="experience-item">
+                <div class="experience-header">
+                    <ul class="company-info">
+                        <li class="company-name"><a href="https://github.com/tajirhas9/muslim.nvim" target="_blank">muslim.nvim</a><a class="stars is-loading" data-repo="tajirhas9/muslim.nvim" href="https://github.com/tajirhas9/muslim.nvim/stargazers" target="_blank" title="Stargazers on GitHub" aria-busy="true" aria-label="Loading GitHub stars"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="star-clip-muslim"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></clipPath></defs><g clip-path="url(#star-clip-muslim)"><rect class="star-fill" width="24" height="24"/></g><path class="star-outline" d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="stars-count"></span></a></li>
                         <li class="company-title">Neovim Plugin · Lua</li>
                     </ul>
                     <p class="experience-period">
@@ -262,6 +269,69 @@ Rule Mining over video data.</p>
     </div>
 </div>
 </Layout>
+
+<script>
+    const CACHE_TTL_MS = 10 * 60 * 1000;
+    const TIMEOUT_MS = 5000;
+
+    type Cached = { count: number; at: number };
+
+    function readCache(repo: string): number | null {
+        try {
+            const raw = sessionStorage.getItem(`gh-stars:${repo}`);
+            if (!raw) return null;
+            const { count, at } = JSON.parse(raw) as Cached;
+            return Date.now() - at < CACHE_TTL_MS && typeof count === 'number' ? count : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function writeCache(repo: string, count: number) {
+        try {
+            sessionStorage.setItem(`gh-stars:${repo}`, JSON.stringify({ count, at: Date.now() }));
+        } catch {}
+    }
+
+    function show(badge: HTMLElement, count: number) {
+        const label = `${count.toLocaleString()} GitHub star${count === 1 ? '' : 's'}`;
+        badge.querySelector('.stars-count')!.textContent = count.toLocaleString();
+        badge.setAttribute('aria-label', label);
+        badge.setAttribute('aria-busy', 'false');
+        badge.classList.replace('is-loading', 'is-loaded');
+    }
+
+    async function fetchStars(repo: string): Promise<number> {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+        try {
+            const res = await fetch(`https://api.github.com/repos/${repo}`, {
+                signal: ctrl.signal,
+                headers: { Accept: 'application/vnd.github+json' },
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const { stargazers_count } = await res.json();
+            if (typeof stargazers_count !== 'number') throw new Error('no stargazers_count');
+            return stargazers_count;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    const badges = document.querySelectorAll<HTMLElement>('.stars[data-repo]');
+    badges.forEach(async (badge) => {
+        const repo = badge.dataset.repo!;
+        const cached = readCache(repo);
+        if (cached !== null) return show(badge, cached);
+        try {
+            const count = await fetchStars(repo);
+            writeCache(repo, count);
+            show(badge, count);
+        } catch {
+            badge.remove();
+        }
+    });
+</script>
 
 <style>
     @media screen {
@@ -374,10 +444,107 @@ Rule Mining over video data.</p>
     .company-name {
         margin-top: 15px;
         font-size: 1.1em;
-        .stars {
-            font-size: 0.85em;
-            color: #666;
-            margin-left: 6px;
+    }
+
+    /* GitHub star badge: filled client-side after render, never blocks load */
+    .stars {
+        --star-gold: #D4A72C;
+        --star-outline: #999;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3em;
+        margin-left: 0.45em;
+        padding: 0.05em 0.2em;
+        border-radius: 3px;
+        font-size: 0.8em;
+        line-height: 1;
+        color: #666;
+        text-decoration: none;
+        vertical-align: 0.08em;
+    }
+    .stars:hover .stars-count {
+        color: #0C6FA9;
+    }
+    .stars:focus-visible {
+        outline: 2px solid #0C6FA9;
+        outline-offset: 2px;
+    }
+    .star {
+        width: 1.05em;
+        height: 1.05em;
+        overflow: visible;
+    }
+    .star-outline {
+        fill: none;
+        stroke: var(--star-outline);
+        stroke-width: 1.6;
+        stroke-linejoin: round;
+        transition: stroke 0.3s ease;
+    }
+    .star-fill {
+        fill: var(--star-gold);
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+        transform: scaleY(0);
+    }
+    .stars-count {
+        display: inline-block;
+        min-width: 2ch;
+        font-variant-numeric: tabular-nums;
+        transition: color 0.2s ease;
+    }
+
+    /* Loading: gold light rises through the star and fades, like a star catching the eye */
+    .stars.is-loading .star-fill {
+        animation: star-gaze 1.6s ease-in-out infinite;
+    }
+    .stars.is-loading .star {
+        animation: star-twinkle 1.6s ease-in-out infinite;
+    }
+
+    /* Loaded: star settles gold with one glint, count fades in */
+    .stars.is-loaded .star-fill {
+        transform: scaleY(1);
+        transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .stars.is-loaded .star-outline {
+        stroke: var(--star-gold);
+    }
+    .stars.is-loaded .star {
+        animation: star-glint 0.5s ease-out 0.3s both;
+    }
+    .stars.is-loaded .stars-count {
+        animation: star-count-in 0.4s ease-out 0.2s both;
+    }
+
+    @keyframes star-gaze {
+        0%   { transform: scaleY(0);   opacity: 1; }
+        55%  { transform: scaleY(1);   opacity: 1; }
+        100% { transform: scaleY(1);   opacity: 0; }
+    }
+    @keyframes star-twinkle {
+        0%, 100% { transform: scale(1) rotate(0deg); }
+        55%      { transform: scale(1.08) rotate(-6deg); }
+    }
+    @keyframes star-glint {
+        0%   { transform: scale(1); }
+        45%  { transform: scale(1.22) rotate(-8deg); filter: drop-shadow(0 0 3px rgba(212, 167, 44, 0.55)); }
+        100% { transform: scale(1); }
+    }
+    @keyframes star-count-in {
+        from { opacity: 0; transform: translateY(0.25em); }
+        to   { opacity: 1; transform: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .stars.is-loading .star,
+        .stars.is-loading .star-fill,
+        .stars.is-loaded .star,
+        .stars.is-loaded .stars-count {
+            animation: none;
+        }
+        .stars.is-loaded .star-fill {
+            transition: none;
         }
     }
     .company-title {
@@ -499,6 +666,13 @@ Rule Mining over video data.</p>
       :global(nav) {
           display: none;
       }
+      .stars.is-loading {
+          display: none;
+      }
+      .stars .star,
+      .stars .stars-count {
+          animation: none;
+      }
       .container {
           width: 100%;
           padding: 0;
@@ -508,6 +682,18 @@ Rule Mining over video data.</p>
       }
       .experience {
           margin-top: 10px;
+          padding-right: 0; /* align right edge with contact info at the page margin */
+      }
+      /* Tighten vertical rhythm so all Professional Experience fits on page 1 */
+      .header #name {
+          margin-top: 0;
+      }
+      .company-name {
+          margin-top: 0;
+      }
+      .experience-details p {
+          margin-top: 8px;
+          margin-bottom: 8px;
       }
       .experience-item {
           margin-bottom: 0;
