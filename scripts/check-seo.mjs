@@ -24,6 +24,24 @@ else {
     report(!/^Disallow:\s*\/\S*/m.test(robots), "robots.txt blocks nothing");
 }
 
+// og.jpg: JPEG at the size the layouts declare (1200x630)
+const og = existsSync(join(DIST, "og.jpg")) ? readFileSync(join(DIST, "og.jpg")) : null;
+if (og === null) report(false, "og.jpg built");
+else {
+    const isJpeg = og[0] === 0xff && og[1] === 0xd8;
+    let w, h;
+    for (let i = 2; isJpeg && i < og.length; ) {
+        const marker = og[i + 1];
+        if (marker >= 0xc0 && marker <= 0xc2) {
+            h = og.readUInt16BE(i + 5);
+            w = og.readUInt16BE(i + 7);
+            break;
+        }
+        i += 2 + og.readUInt16BE(i + 2);
+    }
+    report(isJpeg && w === 1200 && h === 630, "og.jpg is 1200x630 JPEG", `${w}x${h}`);
+}
+
 // sitemap
 const sitemap = read("sitemap-0.xml");
 if (sitemap === null) report(false, "sitemap-0.xml exists");
@@ -53,9 +71,9 @@ else {
             `${path} og:image is absolute, JPEG, built`,
             ogImg ?? "missing",
         );
-        report(/profile\.[^/]*\.jpe?g$/.test(ogImg ?? ""), `${path} og:image is profile photo`);
+        report(ogImg === new URL("/og.jpg", loc).href, `${path} og:image is shared /og.jpg`, ogImg ?? "missing");
         const card = html.match(/<meta name="twitter:card" content="([^"]*)"/)?.[1];
-        report(card === "summary", `${path} twitter:card summary`, card ?? "missing");
+        report(card === "summary_large_image", `${path} twitter:card summary_large_image`, card ?? "missing");
     }
 }
 

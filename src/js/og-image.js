@@ -1,22 +1,6 @@
-// Social preview (og:image) for every page: a square JPEG crop of the profile photo.
-// Social crawlers don't all read WebP, so output is JPEG.
-import { getImage } from "astro:assets";
-import profile from "../assets/img/profile.webp";
+// Social preview (og:image) shared by every page; rendered by src/pages/og.jpg.ts.
+export const OG_IMAGE = { path: "/og.jpg", width: 1200, height: 630, alt: "Syed Tajir Hasnain" };
 
-export async function ogImage(site) {
-    const result = await getImage({
-        src: profile,
-        width: 600,
-        height: 600,
-        fit: "cover",
-        position: "center",
-        format: "jpg",
-        quality: 80,
-    });
-    return {
-        src: new URL(result.src, site).href,
-        width: result.attributes.width,
-        height: result.attributes.height,
-        alt: "Syed Tajir Hasnain",
-    };
+export function ogImage(site) {
+    return { ...OG_IMAGE, src: new URL(OG_IMAGE.path, site).href };
 }
